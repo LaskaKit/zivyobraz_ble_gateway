@@ -8,6 +8,11 @@ Long term goal: their own gateway, Python first.
 - `README.md`: usage, CLI, layout
 - `PROTOCOL.md`: **the spec** the Picksmart code is written from: protocol, supported panels, encodings,
   pacing and timeouts. Update it whenever you learn something about a tag.
+- `docs/{en,cs}/{esplan,linux}.md`: setup guides for **end users** (simple steps, no developer detail). Each is
+  complete on its own, so "Add your tag" is in all four. Keep EN and CS in step (same steps, commands, images), and
+  update them when a page label, the install steps, the release file names or the supported panels change.
+  Pictures are in `docs/img/` (photos JPG, screenshots PNG). The repo is public: before adding a picture, strip the
+  metadata (GPS) and cover zivyobraz keys / PINs, MAC and IP addresses, barcodes and QR codes.
 
 ## Code map
 - `picksmart_tool.py`: test tool (`scan`, `test`, `test-all`, `text`, `image`; `-v` = packet log)

@@ -4,6 +4,9 @@ Shows [zivyobraz.eu](https://zivyobraz.eu) content on cheap Bluetooth LE e-paper
 their stock BLE protocol (no tag firmware is flashed). The tags never talk to the server: the gateway asks
 zivyobraz.eu on each tag's behalf and pushes the picture over Bluetooth when it changes.
 
+**Setup guide:** [ESPlan](docs/en/esplan.md) · [Linux / Raspberry Pi](docs/en/linux.md)<br>
+**Návod česky:** [ESPlan](docs/cs/esplan.md) · [Linux / Raspberry Pi](docs/cs/linux.md)
+
 Supported: **Picksmart / Gicisky labels** (BLE name `NEMRxxxxxxxx`, manufacturer id `0x5053`). Supported are the panels tested on real tags: 2.13" BWRY, 2.9" BWRY, 2.9"
 black/white TFT, 4.2" BWR and 7.5" BWR (list in [PROTOCOL.md](PROTOCOL.md#2-supported-panels)).
 
@@ -46,6 +49,7 @@ combined WiFi + Bluetooth chip (the test PC's MediaTek MT7922) most of the tag's
 | path | content |
 |---|---|
 | `PROTOCOL.md` | the Picksmart protocol spec and supported panels (both gateways are written from it) |
+| `docs/` | setup guides for end users, English and Czech; `docs/img/` has their pictures |
 | `web/` | the web page's `style.css`, used by both gateways |
 | `python/` | Python gateway: `zivyobraz_ble_gateway/` (run with `python -m zivyobraz_ble_gateway`), `picksmart/`, `picksmart_tool.py`, tools, tests |
 | `esp32/` | ESP-IDF firmware: `main/`, `components/`, PC tests against the Python code, `release.sh` |
