@@ -66,7 +66,8 @@ and `../zivyobraz-fw` (the request format, `src/http_client.cpp`; colour indices
 - Ideas not done: portrait orientation per tag, per-tag interval override, auth on the page.
 
 **Inch labels** in `models.py` are ours, not the SDK's. At the user's request (2026-11-20) SDK 46 (296x128)
-is labelled 2.13" and SDK 270 plus the TFT (160) 2.9", matching their physical tags. Display text only;
+and the TFT (160) are labelled 2.13" and SDK 270 2.9", matching their physical tags (the TFT was 2.9" until the
+user corrected it, 2026-12-08). Display text only;
 don't "fix" it back to the usual panel naming.
 
 ## Scope and provenance (2026-11-20, user's decision)
@@ -85,7 +86,7 @@ don't "fix" it back to the usual panel naming.
 `picksmart_tool.py test <addr> --layout <spec> [--pattern ruler]` sends a pattern labelled with its layout.
 The user reports what they see; record it in PROTOCOL.md §2/§5 first, then add the type to `MODELS`
 (and an encoding to `encode.py` plus the C `picksmart_image.c` if none fits), and extend the host vectors.
-SDK 160 (2.9" TFT) was worked out this way: `r270,lr,pairs` (= a transpose) on a 250x122 canvas padded to 132 rows.
+SDK 160 (2.13" TFT) was worked out this way: `r270,lr,pairs` (= a transpose) on a 250x122 canvas padded to 132 rows.
 
 ## Running
 - `python/.venv/bin/python …` (Python 3.14 venv, bleak 3.x, Pillow; CI runs 3.12, so stay compatible). Install with `pip install -r requirements.txt`.

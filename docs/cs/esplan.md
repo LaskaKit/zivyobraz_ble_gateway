@@ -16,8 +16,8 @@ Do samotných cenovek nemusíte nic nahrávat.
   | velikost | barvy |
   |---|---|
   | 2,13" | černá, bílá, červená, žlutá |
+  | 2,13" TFT | černá, bílá |
   | 2,9" | černá, bílá, červená, žlutá |
-  | 2,9" TFT | černá, bílá |
   | 4,2" | černá, bílá, červená |
   | 7,5" | černá, bílá, červená |
 

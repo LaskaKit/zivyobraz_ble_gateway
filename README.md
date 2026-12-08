@@ -7,8 +7,8 @@ zivyobraz.eu on each tag's behalf and pushes the picture over Bluetooth when it 
 **Setup guide:** [ESPlan](docs/en/esplan.md) · [Linux / Raspberry Pi](docs/en/linux.md)<br>
 **Návod česky:** [ESPlan](docs/cs/esplan.md) · [Linux / Raspberry Pi](docs/cs/linux.md)
 
-Supported: **Picksmart / Gicisky labels** (BLE name `NEMRxxxxxxxx`, manufacturer id `0x5053`). Supported are the panels tested on real tags: 2.13" BWRY, 2.9" BWRY, 2.9"
-black/white TFT, 4.2" BWR and 7.5" BWR (list in [PROTOCOL.md](PROTOCOL.md#2-supported-panels)).
+Supported: **Picksmart / Gicisky labels** (BLE name `NEMRxxxxxxxx`, manufacturer id `0x5053`). Supported are the panels tested on real tags: 2.13" BWRY, 2.13"
+black/white TFT, 2.9" BWRY, 4.2" BWR and 7.5" BWR (list in [PROTOCOL.md](PROTOCOL.md#2-supported-panels)).
 
 Two gateways side by side, doing the same job:
 
@@ -32,7 +32,7 @@ The panel then refreshes on its own. Details and the measurements behind each va
 |---|---|---|---|
 | 2.13" BWRY (46) | 9.5 kB, 40 blocks | 5 ms, and every block waits for the tag's write confirmation | ~18 s |
 | 2.9" BWRY (270) | 8 kB, 34 blocks | 5 ms | ~0.8 s |
-| 2.9" TFT (160) | 8 kB, 35 blocks | 5 ms | ~0.8 s |
+| 2.13" TFT (160) | 8 kB, 35 blocks | 5 ms | ~0.8 s |
 | 4.2" BWR (75) | 30 kB, 125 blocks | 5 ms | ~1.8 s |
 | 7.5" BWR (299) | 100 kB, 419 blocks | 20 ms, and the last block waits for confirmation | ~18 s |
 

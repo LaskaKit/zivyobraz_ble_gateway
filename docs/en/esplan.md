@@ -16,8 +16,8 @@ You don't have to install anything on the tags.
   | size | colours |
   |---|---|
   | 2.13" | black, white, red, yellow |
+  | 2.13" TFT | black, white |
   | 2.9" | black, white, red, yellow |
-  | 2.9" TFT | black, white |
   | 4.2" | black, white, red |
   | 7.5" | black, white, red |
 

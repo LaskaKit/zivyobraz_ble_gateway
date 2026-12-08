@@ -59,7 +59,7 @@ for the physical tags (they differ from the usual panel naming, on purpose).
 |---|---|---|---|---|---|---|---|---|
 | 46  | 2.13" | BWRY | 296×128 | set   | 2 bpp, rotated     | 9 472  | `…92:85:05:77`, `…92:85:05:74` | picture correct, ~18 s |
 | 75  | 4.2"  | BWR  | 400×300 | set   | two planes         | 30 000 | `…92:81:34:40`, `…92:81:34:41` | picture correct, ~5 s |
-| 160 | 2.9" TFT | BW | 250×122 | set   | row pairs          | 8 250  | `…92:82:98:22` | picture correct; connect often needs 2–3 tries |
+| 160 | 2.13" TFT | BW | 250×122 | set   | row pairs          | 8 250  | `…92:82:98:22` | picture correct; connect often needs 2–3 tries |
 | 270 | 2.9"  | BWRY | 250×128 | set   | 2 bpp, rotated     | 8 000  | `…92:80:96:05`, `…92:80:93:93` | picture and orientation correct (ruler, `…96:05`, 2026-11-27), ~2 s |
 | 299 | 7.5"  | BWR  | 800×480 | **clear** | two planes, flipped, inverted first plane; framed | 96 000 (100 504 framed) | `…92:83:09:53` | picture correct, 419 blocks, ~18 s |
 
@@ -243,7 +243,7 @@ The buffer is portrait: `128` pixels wide, `W` rows tall, where `W` = canvas wid
 Example (SDK 46): canvas (0, 0) is byte 9 440, bits 7–6. Canvas (295, 0) is byte 0, bits 7–6.
 Canvas (0, 127) is byte 9 471, bits 1–0.
 
-### 5.4 Row pairs (SDK 160, 2.9" TFT)
+### 5.4 Row pairs (SDK 160, 2.13" TFT)
 
 The SDK names it "250×132 BWR", but it is black and white with 122 visible rows. Worked out by trial on hardware
 (things that failed: plain planes showed two stacked copies; 2 bpp stretched the picture 2× along the long edge).
