@@ -109,7 +109,7 @@ check. Locally, `./release.sh --tag v<version>` does the same into `dist/` and f
 
 * **No PSRAM on the ESPlan, so one picture at a time.** The zivyobraz body is saved to LittleFS first
   (that file is the preview), then decoded into the packed payload and sent. Small panels keep the
-  payload in RAM. If the heap can't hold it (7.5" 800x480 BWR is 96 kB), it goes to `/data/work.img`
+  payload in RAM. If the heap can't hold it (7.5" 800x480 BWR is 96 kB, 10.2" 960x640 BWR 154 kB), it goes to `/data/work.img`
   with an 8 kB RAM cache (two 4 kB pages). Up to 32 tags.
 * Previews are the zivyobraz body kept in the ~10 MB `storage` partition (Z2/Z3, drawn as BMP). Gateway settings shows RAM (free / largest block / lowest) and how full that partition is.
 

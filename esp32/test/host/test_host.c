@@ -186,6 +186,10 @@ static void test_misc(void)
     check(img && ps_image_payload_len(img, false) == 96000 && ps_image_payload_len(img, true) == 100504,
           "SDK 299 payload lengths");
     ps_image_free(img);
+    img = ps_image_new(139, false);
+    check(img && ps_image_payload_len(img, false) == 153600 && ps_image_payload_len(img, true) == 160804,
+          "SDK 139 payload lengths");
+    ps_image_free(img);
 }
 
 /* Same cases as python/tests/test_gateway.py Guard. */

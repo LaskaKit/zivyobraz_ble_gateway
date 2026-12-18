@@ -17,7 +17,7 @@ Long term goal: their own gateway, Python first.
 ## Code map
 - `picksmart_tool.py`: test tool (`scan`, `test`, `test-all`, `text`, `image`; `-v` = packet log)
 (Python paths are under `python/`; comments cite PROTOCOL.md sections, e.g. `§4.3`.)
-- `picksmart/models.py`: **the one table** `MODELS` of the 5 supported types (canvas, colours, encoding,
+- `picksmart/models.py`: **the one table** `MODELS` of the 6 supported types (canvas, colours, encoding,
   `Pacing`, label); `BW_TYPES`/`BWRY_TYPES` are derived from it. Anything else is "unknown".
 - `picksmart/advert.py`: §1 manufacturer data 0x5053 parsing (type, battery, sw, hw), `scan()`
 - `picksmart/encode.py`: canvas of colour indices (0 white, 1 black, 2 red, 3 yellow) → payload
@@ -72,7 +72,7 @@ don't "fix" it back to the usual panel naming.
 
 ## Scope and provenance (2026-11-20, user's decision)
 - **Strictly a Živý obraz gateway for Picksmart `NEMR…` tags.** Only the panel types in PROTOCOL.md §2
-  (SDK 46, 75, 160, 270, 299) are supported; add a type only after testing it on a real tag.
+  (SDK 46, 75, 139, 160, 270, 299) are supported; add a type only after testing it on a real tag.
   Other tag brands (e.g. hoootag `EPD-…`) are out of scope; don't bring them back.
   (2026-11-27: the vendor PDF "Bluetooth Tag Protocol V1.5" turned out to be the **Picksmart** protocol,
   not the hoootag one; the hoootag XL 4.2" `EPD-44DBF065` has only a `FFE0`/`FFE1`/`FFE2` service.
@@ -84,12 +84,16 @@ don't "fix" it back to the usual panel naming.
 
 ## Working out an unknown panel layout
 `picksmart_tool.py test <addr> --layout <spec> [--pattern ruler]` sends a pattern labelled with its layout.
+A type not in `MODELS` also needs `--size WxH` (and optionally `--colours`, `--pacing`): a `trial_model` that
+only the test tool uses; `send_payload` refuses unknown types unless it is given a pacing.
 The user reports what they see; record it in PROTOCOL.md §2/§5 first, then add the type to `MODELS`
 (and an encoding to `encode.py` plus the C `picksmart_image.c` if none fits), and extend the host vectors.
 SDK 160 (2.13" TFT) was worked out this way: `r270,lr,pairs` (= a transpose) on a 250x122 canvas padded to 132 rows.
+SDK 139 (10.2" BWR, `…30:25`, 2026-12-18) too: `--size 960x640 --layout ""` (the SDK 75 planes), framed. It is the
+only **legacy-firmware** tag (`sw 0x01`, §4.4: one block per request, 66–202 s) and is hard to connect to (§4.4).
 
 ## Running
-- `python/.venv/bin/python …` (Python 3.14 venv, bleak 3.x, Pillow; CI runs 3.12, so stay compatible). Install with `pip install -r requirements.txt`.
+- `python/.venv/bin/python …` (Python 3.15 venv, rebuilt 2026-12-16 after the OS dropped 3.14, transfers OK on it 2026-12-18; bleak 3.1; Pillow; CI runs 3.12, so stay compatible). Install with `pip install -r requirements.txt`.
 - Real tags are in range of this PC's adapter. Sending a test image is harmless and the
   user has OK'd it. Run tags **sequentially**: a single adapter handles one transfer at a time well.
 - BlueZ: MTU is negotiated through bleak's private `_backend._acquire_mtu()` (gives 247, so block size 244).

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from PIL import Image
 
 from . import encode as enc
-from .models import display_size, model
+from .models import Model, display_size, model
 
 # The RGB the gateway draws with and shows in previews; also the nearest-colour palette.
 WHITE = (255, 255, 255)
@@ -48,29 +48,38 @@ def to_indices(image: Image.Image) -> bytes:
     return bytes(out)
 
 
-def canvas_of(sdk_type: int, image: Image.Image) -> bytes:
-    """The §5.1 canvas for a supported panel: nearest colours, then the panel's colour rules."""
-    if image.size != display_size(sdk_type):
+def _model_of(sdk_type: int, trial: Model | None) -> Model:
+    return trial if trial is not None else model(sdk_type)
+
+
+def canvas_of(sdk_type: int, image: Image.Image, trial: Model | None = None) -> bytes:
+    """The §5.1 canvas for a supported panel (or a `trial_model`): nearest colours, then the colour rules."""
+    m = _model_of(sdk_type, trial)
+    if image.size != m.size:
         raise ValueError(f"image is {image.size[0]}x{image.size[1]}, SDK {sdk_type} needs "
-                         f"{display_size(sdk_type)[0]}x{display_size(sdk_type)[1]}")
-    return enc.apply_panel_rules(sdk_type, to_indices(image))
+                         f"{m.width}x{m.height}")
+    return enc.apply_panel_rules(sdk_type, to_indices(image), m.colours)
 
 
-def pack_image(sdk_type: int, image: Image.Image, layout: Layout | None = None) -> bytes:
+def pack_image(sdk_type: int, image: Image.Image, layout: Layout | None = None,
+               trial: Model | None = None) -> bytes:
     """The unframed payload for `image` (exactly the panel's canvas size).
 
-    `layout` replaces the per-type encoding with a manual one (PROTOCOL.md §6).
+    `layout` replaces the per-type encoding with a manual one (PROTOCOL.md §6). `trial` (a
+    `trial_model`) stands in for a type that isn't supported yet; it needs a `layout`.
     """
-    canvas = canvas_of(sdk_type, image)
+    if trial is not None and layout is None:
+        raise ValueError("a trial model is packed by a manual layout only")
+    canvas = canvas_of(sdk_type, image, trial)
     if layout is not None:
-        width, height = display_size(sdk_type)
-        return layout.pack(canvas, width, height)
+        m = _model_of(sdk_type, trial)
+        return layout.pack(canvas, m.width, m.height)
     return enc.encode(sdk_type, canvas)
 
 
-def quantize_preview(sdk_type: int, image: Image.Image) -> Image.Image:
+def quantize_preview(sdk_type: int, image: Image.Image, trial: Model | None = None) -> Image.Image:
     """What the panel will show: the same colour mapping as `pack_image`, back as RGB."""
-    canvas = canvas_of(sdk_type, image)
+    canvas = canvas_of(sdk_type, image, trial)
     preview = Image.frombytes("P", image.size, canvas)
     flat = [c for rgb in PALETTE for c in rgb]
     preview.putpalette(flat + [255] * (768 - len(flat)))

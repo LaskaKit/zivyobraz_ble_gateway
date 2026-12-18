@@ -41,7 +41,7 @@ static const char *TAG = "picksmart_ble";
 #define T_FIRST_REQUEST 12000
 #define T_LEGACY_NEXT 12000
 #define T_DISCONNECT 5000
-#define T_WHOLE 240000
+#define T_WHOLE 600000 /* connect + transfer; the 10.2" (legacy, 671 blocks) took 66-202 s to send */
 
 /* §4.1 */
 #define CMD_BLOCK_SIZE 0x01
@@ -798,10 +798,9 @@ static int stream(session_t *s, uint32_t index)
     }
 }
 
-/* §4.4 (unverified): one block per request. */
+/* §4.4: one block per request, written in the type's §4.3 write mode (gap included). */
 static int legacy(session_t *s, uint32_t index)
 {
-    /* SPEC-GAP: §4.4 doesn't say how legacy blocks are written; the type's §4.3 write mode is used */
     say(&s->j, "legacy firmware: one block per request, from block %u", (unsigned)index);
     for (;;) {
         if (send_block(s, index) != 0) {

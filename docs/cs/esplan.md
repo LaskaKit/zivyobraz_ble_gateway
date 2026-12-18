@@ -20,6 +20,7 @@ Do samotných cenovek nemusíte nic nahrávat.
   | 2,9" | černá, bílá, červená, žlutá |
   | 4,2" | černá, bílá, červená |
   | 7,5" | černá, bílá, červená |
+  | 10,2" | černá, bílá, červená |
 
 - Účet na [zivyobraz.eu](https://zivyobraz.eu/) (placená služba, viz její ceník)
 
@@ -118,7 +119,7 @@ IP adresu, například `http://192.168.1.50/`.
 8. V části **Zdroj obsahu** vyberte, co má cenovka zobrazovat, a uložte.
 9. Vraťte se na stránku brány a na kartě cenovky klikněte na **Refresh now** (obnovit hned).
 
-✅ **Hotovo:** do jedné až dvou minut se na cenovce objeví váš obsah. Dál se už aktualizuje sama.
+✅ **Hotovo:** do jedné až dvou minut se na cenovce objeví váš obsah (u 10,2" až do pěti). Dál se už aktualizuje sama.
 
 ![Cenovka s vaším obsahem](../img/tag-done.jpg)
 

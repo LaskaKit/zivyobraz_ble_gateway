@@ -21,7 +21,8 @@ and every encoding in §5 is ours, measured on our tags. It does not cover the h
 
 ## 1. Hardware and identification
 
-Picksmart labels (also sold as Gicisky, and by DRATEK). Telink TLSR825x SoC, CR2450 cell.
+Picksmart labels (also sold as Gicisky, and by DRATEK). Telink TLSR825x SoC, usually a CR2450 cell (the 10.2"
+runs on three pairs of coin cells, §2).
 
 * BLE name `NEMR` followed by 8 hex digits (the last 4 address bytes). GAP device name `PICKSMART`.
 * The Telink OTA service `00010203-0405-0607-0809-0a0b0c0d1912` is also exposed. **We never use it.**
@@ -49,16 +50,20 @@ Manufacturer-specific data, company id **`0x5053`**, at least 5 bytes:
   Its appendix lists only **72 = 400×300 BW** and **75 = 400×300 BWR**. We **don't** decode types from
   the bit field. It doesn't fit what we see: SDK 75 is odd but takes two planes, and our raw-planes flag
   is the vendor's "maker" bit 14. Types come from the §2 table only.
+  (SDK 139, our 10.2", has the colour and maker bits of 75 and resolution code `0000100`, which the
+  document doesn't list.)
 
 ## 2. Supported panels
 
-Every tag seen here advertises `sw = 0x81` (streaming) and `hw = 0x01`. The inch sizes are our own labels
-for the physical tags (they differ from the usual panel naming, on purpose).
+Every tag seen here advertises `hw = 0x01` and `sw = 0x81` (streaming), except SDK 139: `sw = 0x01`, legacy
+firmware (§4.4). The inch sizes are our own labels for the physical tags (they differ from the usual panel
+naming, on purpose).
 
 | SDK | label | colours | canvas (w×h) | raw flag | encoding (§5) | payload bytes | tags here | verified |
 |---|---|---|---|---|---|---|---|---|
 | 46  | 2.13" | BWRY | 296×128 | set   | 2 bpp, rotated     | 9 472  | `…92:85:05:77`, `…92:85:05:74` | picture correct, ~18 s |
 | 75  | 4.2"  | BWR  | 400×300 | set   | two planes         | 30 000 | `…92:81:34:40`, `…92:81:34:41` | picture correct, ~5 s |
+| 139 | 10.2" | BWR  | 960×640 | **clear** | two planes (as 75); framed | 153 600 (160 804 framed) | `…92:85:30:25` | picture and orientation correct (ruler, 2026-12-18), 671 blocks, 66–202 s; legacy firmware |
 | 160 | 2.13" TFT | BW | 250×122 | set   | row pairs          | 8 250  | `…92:82:98:22` | picture correct; connect often needs 2–3 tries |
 | 270 | 2.9"  | BWRY | 250×128 | set   | 2 bpp, rotated     | 8 000  | `…92:80:96:05`, `…92:80:93:93` | picture and orientation correct (ruler, `…96:05`, 2026-11-27), ~2 s |
 | 299 | 7.5"  | BWR  | 800×480 | **clear** | two planes, flipped, inverted first plane; framed | 96 000 (100 504 framed) | `…92:83:09:53` | picture correct, 419 blocks, ~18 s |
@@ -66,6 +71,12 @@ for the physical tags (they differ from the usual panel naming, on purpose).
 2026-11-20: the clean-room rewrite of both gateways (from this document) was run on the hardware with
 `…92:81:34:41` (SDK 75, transfer OK twice, `05 08` received). The other tags were out of range that day, so
 the other rows are still verified by the earlier code only.
+
+SDK 139 was worked out on 2026-12-18 with the §6 trials, on a 960×640 canvas (the common 10.2" size).
+The SDK 299 layout (`tb,inv`) came out upside down on a black background. Plain planes (layout `""`, the
+SDK 75 rules) were right. On the ruler, 950 sits two ticks from the right edge and 600 three ticks from the
+bottom, so 960×640 is the whole panel. The bezel covers the outermost pixel or so; the 1 px border isn't visible.
+It runs on three pairs of CR coin cells (2026-12-18) and reports 3.3 V.
 
 The "colours" column also gives the Živý obraz `colorType` the gateway reports: BW → `BW`, BWR → `3C`,
 BWRY → `4C`.
@@ -168,9 +179,20 @@ block back to back without waiting for notifications. The tags differ in how fas
 
 ### 4.4 Legacy firmware (`sw & 0x80` clear)
 
-Not seen on any tag here, so **unverified**. Supported only as a fallback: send exactly one block per
-`← 05 00` notification, then wait (12 s) for the next one. This is the flow the vendor document draws
-(its example tag advertises `sw = 0x01`). The document doesn't mention streaming at all. `05 08` after the last block ends the transfer; `05 08` earlier is an error.
+Seen on SDK 139 (`sw = 0x01`). Verified 2026-12-18 with the Python gateway on BlueZ; the ESP32 code follows
+the same steps but hasn't run on a legacy tag yet. The tag asks for every block itself: `← 05 00 <index>`
+with index 0, 1, 2, … Send exactly that block, then wait (12 s) for the next request. This is the flow the
+vendor document draws (its example tag advertises `sw = 0x01`). The document doesn't mention streaming at all.
+
+* Blocks are written in the type's §4.3 write mode, gap included. SDK 139 uses the `fenced` one: without
+  response, the last block with response (answered, and `05 08` followed).
+* `05 08` after the last block ends the transfer; `05 08` earlier is an error.
+* The prepare answer is 2 bytes, `02 00`.
+* Measured on SDK 139 `…30:25` (160 804 bytes framed, 671 blocks, no resend requests), from the first
+  request to `05 08`: 66 s (~98 ms per block), and 202 s (~300 ms per block) in the next run. The tag's
+  round trip sets the pace. Why the second run was three times slower isn't known.
+* Connecting to `…30:25` needed 2 and 3 attempts in those runs; 15 minutes later 10 attempts in a row
+  failed (and a GATT dump), while the 4.2" next to it connected at once.
 
 ### 4.5 Timeouts
 
@@ -188,7 +210,7 @@ MTU 255 after subscribing.)
 | `02` prepare answer | 10 s | |
 | first `05 00` after `03` start | 12 s | |
 | disconnect | 5 s | errors on disconnect are logged, not raised |
-| whole transfer (gateway level) | 240 s | covers the slowest tags (46 and 299, ~18 s) plus connect retries |
+| whole transfer (gateway level) | 600 s | Python: the transfer; ESP32: connect + transfer. Covers the 10.2" (legacy, up to ~200 s seen) plus connect retries. Was 240 s until 2026-12-18. |
 
 Connecting, not sending, is most of the time on this PC (2026-11-27, SDK 75 `…34:41`). Finding the
 tag took 0.2–20 s and connecting 1.5–12 s, sometimes timing out at 20 s. The tags advertise about once a
@@ -218,7 +240,7 @@ Before encoding:
 Canvas coordinates: `(x, y)`, origin top left, `x` to the right, as the picture should appear on the
 tag held in its normal landscape orientation.
 
-### 5.2 Two-plane encoding (SDK 75, 299)
+### 5.2 Two-plane encoding (SDK 75, 139, 299)
 
 Payload = **plane A ‖ plane B**, each `w·h/8` bytes. Each plane is 1 bit per pixel, row-major,
 the most significant bit first, rows **not** padded (bits run continuously from one row into the next).
@@ -226,9 +248,11 @@ the most significant bit first, rows **not** padded (bits run continuously from 
 | SDK | pixel order | plane A bit = 1 when | plane B bit = 1 when |
 |---|---|---|---|
 | 75  | canvas order: bit `y·400 + x` | pixel is **white** | pixel is red |
+| 139 | canvas order: bit `y·960 + x` | pixel is **white** | pixel is red |
 | 299 | **vertically flipped**: bit `(479 − y)·800 + x` | pixel is **not white** | pixel is red |
 
-So for SDK 75, an all-white image is 15 000 × `FF` followed by 15 000 × `00`. For SDK 299 it is 96 000 × `00`.
+So for SDK 75, an all-white image is 15 000 × `FF` followed by 15 000 × `00` (SDK 139: 76 800 of each).
+For SDK 299 it is 96 000 × `00`.
 A red pixel sets its bit in both planes for 299 (not white, red) and only in plane B for 75.
 
 ### 5.3 Two bits per pixel, rotated (SDK 46, 270)
@@ -257,7 +281,7 @@ The SDK names it "250×132 BWR", but it is black and white with 122 visible rows
 Examples: canvas (0, 0) is byte 0 bit 7; (1, 0) is byte 0 bit 6; (0, 1) is byte 0 bit 5; (249, 0) is byte
 4 092 bit 6.
 
-### 5.5 Stored-block framing (when the raw-planes flag is clear, e.g. SDK 299)
+### 5.5 Stored-block framing (when the raw-planes flag is clear: SDK 139, 299)
 
 The tag runs a QuickLZ 1.5 streaming decompressor with 64-byte blocks. The gateway doesn't compress.
 It sends every block as a QuickLZ **stored** (uncompressed) block, which the decompressor copies verbatim:
@@ -272,9 +296,13 @@ blocks(p) = for each 64-byte chunk c of p (the last may be shorter):  74  <len(c
 * `plane_length` = length of one plane (half the payload for odd SDK types, the whole payload for even ones).
 * `0x74` = header byte for a stored block with the tag's compression settings.
 * SDK 299: 4 + 2 × (48 000 + 750 × 3) = **100 504** bytes. That's the `length` in the `02` command.
+* SDK 139: 4 + 2 × (76 800 + 1 200 × 3) = **160 804** bytes, 671 blocks of 240.
 
 ## 6. Checking a new or changed encoding
 
 `python/picksmart_tool.py test <addr> --layout <spec> --pattern ruler` sends a labelled test pattern. Look at the
-tag, then record the result in §2/§5 before changing code. Both implementations have to produce identical
+tag, then record the result in §2/§5 before changing code.
+For a type that isn't in §2 yet, also give its canvas, colours and pacing:
+`--size WxH --colours BWR --pacing fenced` (fenced = the slowest pacing, the safe start for a big panel).
+The framing of §5.5 is still chosen by the advertised raw flag. The Živý obraz gateways never send to such a type. Both implementations have to produce identical
 bytes; `esp32/test/host` checks the C against the Python.

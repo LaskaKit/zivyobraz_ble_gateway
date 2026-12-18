@@ -6,6 +6,9 @@
     python picksmart_tool.py image FF:FF:92:85:05:77 picture.png
     python picksmart_tool.py test FF:FF:92:85:05:77
     python picksmart_tool.py test-all
+
+A type that isn't supported yet (PROTOCOL.md §6) needs a manual layout and its canvas:
+    python picksmart_tool.py test FF:FF:92:8x:xx:xx --size 960x640 --colours BWR --layout tb,inv --pattern ruler
 """
 
 from __future__ import annotations
@@ -18,8 +21,9 @@ import time
 
 from PIL import Image, ImageDraw, ImageFont
 
-from picksmart import PicksmartClient, display_size, pack_image, quantize_preview, scan
+from picksmart import MODELS, PicksmartClient, display_size, pack_image, quantize_preview, scan
 from picksmart.imaging import BLACK, RED, WHITE, YELLOW, Layout
+from picksmart.models import PACINGS, trial_model
 
 
 def log(message: str) -> None:
@@ -88,6 +92,16 @@ def text_image(width: int, height: int, text: str, colour: tuple[int, int, int])
     return image
 
 
+def parse_size(spec: str) -> tuple[int, int]:
+    try:
+        width, height = (int(v) for v in spec.lower().split("x"))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"size {spec!r} isn't WxH") from None
+    if not (0 < width <= 2000 and 0 < height <= 2000):
+        raise argparse.ArgumentTypeError(f"size {spec!r} is out of range")
+    return width, height
+
+
 async def send(
     address: str,
     make_image,
@@ -95,6 +109,7 @@ async def send(
     sdk_override: int | None,
     adv=None,
     layout: Layout | None = None,
+    trial: dict | None = None,
 ) -> int:
     if adv is None:
         log(f"looking for {address} ...")
@@ -105,14 +120,29 @@ async def send(
             return 1
     log(str(adv))
     sdk_type = sdk_override or adv.sdk_type
-    image = make_image(*display_size(sdk_type))
+    model = None
+    if trial is not None:  # a type being worked out (§6)
+        if layout is None:
+            log("--size needs --layout: a type that isn't supported has no encoding of its own")
+            return 2
+        known = MODELS.get(sdk_type)
+        model = trial_model(sdk_type, *trial["size"],
+                            trial["colours"] or (known.colours if known else "BWR"),
+                            PACINGS[trial["pacing"]] if trial["pacing"] else (known.pacing if known else PACINGS["fenced"]))
+        log(f"trial: SDK {sdk_type} as {model.width}x{model.height} {model.colours}, {model.pacing.name} pacing, "
+            f"raw flag {'set' if adv.raw_planes else 'clear (framed, §5.5)'}")
+    elif sdk_type not in MODELS:
+        log(f"SDK type {sdk_type} isn't supported; to try it, give --size WxH and --layout (PROTOCOL.md §6)")
+        return 2
+    image = make_image(*(model.size if model else display_size(sdk_type)))
     if preview:
-        quantize_preview(sdk_type, image).save(preview)
+        quantize_preview(sdk_type, image, model).save(preview)
         log(f"preview saved to {preview}")
-    payload = pack_image(sdk_type, image, layout)
+    payload = pack_image(sdk_type, image, layout, model)
     log(f"packed {len(payload)} bytes for SDK type {sdk_type}" + (f", layout {layout}" if layout else ""))
     async with PicksmartClient(address, log=log) as client:
-        await client.send_payload(payload, sdk_type=sdk_type, sw=adv.sw, raw_planes=adv.raw_planes)
+        await client.send_payload(payload, sdk_type=sdk_type, sw=adv.sw, raw_planes=adv.raw_planes,
+                                  pacing=model.pacing if model else None)
     log("done")
     return 0
 
@@ -144,6 +174,12 @@ async def main() -> int:
             "(rN=rotate CCW, lr/tb=flip, pad=byte-pad rows, bw=first plane only, inv=invert it, "
             "2bpp=§5.3 2 bits/pixel, pairs=§5.4 row pairs)",
         )
+        p.add_argument("--size", type=parse_size,
+                       help="canvas WxH, to try a type that isn't supported yet (needs --layout)")
+        p.add_argument("--colours", choices=("BW", "BWR", "BWRY"),
+                       help="with --size: colours of the panel (default: the type's, else BWR)")
+        p.add_argument("--pacing", choices=sorted(PACINGS),
+                       help="with --size: block pacing, §4.3 (default: the type's, else fenced)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.WARNING, format="%(message)s")
     if args.verbose:
@@ -181,7 +217,10 @@ async def main() -> int:
     else:
         source = Image.open(args.path).convert("RGB")
         make = lambda w, h: source.resize((w, h), Image.Resampling.LANCZOS)  # noqa: E731
-    return await send(args.address, make, args.preview, args.sdk_type, layout=args.layout)
+    if args.size is None and (args.colours or args.pacing):
+        parser.error("--colours and --pacing go with --size")
+    trial = {"size": args.size, "colours": args.colours, "pacing": args.pacing} if args.size else None
+    return await send(args.address, make, args.preview, args.sdk_type, layout=args.layout, trial=trial)
 
 
 if __name__ == "__main__":

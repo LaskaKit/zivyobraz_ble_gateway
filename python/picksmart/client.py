@@ -277,8 +277,7 @@ class Transfer:
             self.log(f"tag asks to resend from block {index}")
 
     async def _legacy(self, index: int) -> None:
-        """§4.4 (unverified): one block per request."""
-        # SPEC-GAP: §4.4 doesn't say how legacy blocks are written; the type's §4.3 write mode is used.
+        """§4.4: one block per request, written in the type's §4.3 write mode (gap included)."""
         self.log(f"legacy firmware: one block per request, from block {index}")
         while True:
             await self._send_block(index)
@@ -426,18 +425,25 @@ class PicksmartClient:
         except Exception as err:  # noqa: BLE001 - §4.5: logged, not raised
             self.log(f"disconnect: {type(err).__name__} {err}")
 
-    async def send_payload(self, payload: bytes, *, sdk_type: int, sw: int, raw_planes: bool) -> None:
-        """Send an unframed payload (`pack_image`); framed here when the tag lacks the raw flag (§5.5)."""
+    async def send_payload(self, payload: bytes, *, sdk_type: int, sw: int, raw_planes: bool,
+                           pacing: Pacing | None = None) -> None:
+        """Send an unframed payload (`pack_image`); framed here when the tag lacks the raw flag (§5.5).
+
+        `pacing` is for the test tool only (a type being worked out, §6); without it an unsupported
+        type is refused.
+        """
         model = MODELS.get(sdk_type)
-        if model is None:
-            raise TransferError(f"unsupported panel type {sdk_type}")
+        if pacing is None:
+            if model is None:
+                raise TransferError(f"unsupported panel type {sdk_type}")
+            pacing = model.pacing
         if self.link is None:
             raise TransferError("not connected")
         if not raw_planes:
             payload = frame(payload, sdk_type)
             self.log(f"framed for a tag without the raw flag: {len(payload)} bytes")
         streaming = bool(sw & 0x80)
-        await Transfer(self.link, payload, pacing=model.pacing, streaming=streaming, log=self.log).run()
+        await Transfer(self.link, payload, pacing=pacing, streaming=streaming, log=self.log).run()
 
 
 __all__ = [

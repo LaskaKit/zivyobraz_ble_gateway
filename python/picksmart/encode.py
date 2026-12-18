@@ -29,9 +29,9 @@ FRAME_CHUNK = 64          # §5.5
 FRAME_STORED = 0x74
 
 
-def apply_panel_rules(sdk_type: int, canvas: bytes) -> bytes:
-    """§5.1: map the four indices to the ones the panel can show."""
-    table = _PANEL_RULES[model(sdk_type).colours]
+def apply_panel_rules(sdk_type: int, canvas: bytes, colours: str | None = None) -> bytes:
+    """§5.1: map the four indices to the ones the panel can show (`colours` overrides the type's)."""
+    table = _PANEL_RULES[colours or model(sdk_type).colours]
     return canvas.translate(table + bytes(256 - len(table)))
 
 

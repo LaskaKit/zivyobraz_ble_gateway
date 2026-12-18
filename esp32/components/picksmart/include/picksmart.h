@@ -25,7 +25,7 @@ extern "C" {
 typedef enum { PS_COLOURS_BW, PS_COLOURS_BWR, PS_COLOURS_BWRY } ps_colours_t;
 
 typedef enum {
-    PS_ENC_PLANES,         /* §5.2, plane A bit = white, canvas order (SDK 75) */
+    PS_ENC_PLANES,         /* §5.2, plane A bit = white, canvas order (SDK 75, 139) */
     PS_ENC_PLANES_FLIPPED, /* §5.2, plane A bit = not white, rows bottom up (SDK 299) */
     PS_ENC_2BPP_ROTATED,   /* §5.3 (SDK 46, 270) */
     PS_ENC_ROW_PAIRS,      /* §5.4 (SDK 160) */
@@ -81,7 +81,7 @@ typedef struct ps_image ps_image_t;
  * picture upside down (zivyobraz `Rotate` header). Memory is allocated in 4 kB pages, so a big
  * panel doesn't need one large free block. Returns NULL for an unsupported type or out of memory.
  * `ps_image_new_file` keeps those pages in the file `path` (two 4 kB RAM slots as a cache) so a
- * 7.5" picture can live on LittleFS when the heap can't hold ~96 kB. */
+ * 7.5" or 10.2" picture can live on LittleFS when the heap can't hold ~96 or ~154 kB. */
 ps_image_t *ps_image_new(int sdk_type, bool rotate180);
 ps_image_t *ps_image_new_file(int sdk_type, bool rotate180, const char *path);
 void ps_image_free(ps_image_t *img);

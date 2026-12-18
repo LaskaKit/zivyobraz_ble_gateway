@@ -10,6 +10,7 @@ import unittest
 from PIL import Image
 
 from picksmart import (
+    PicksmartClient,
     Advertisement,
     pack_image,
     parse_manufacturer_data,
@@ -33,6 +34,7 @@ from picksmart.models import (
     MODELS,
     STREAM,
     display_size,
+    trial_model,
 )
 
 
@@ -55,11 +57,12 @@ def two_bits(data, n):
 
 class Models(unittest.TestCase):
     def test_table(self):
-        self.assertEqual(sorted(MODELS), [46, 75, 160, 270, 299])
+        self.assertEqual(sorted(MODELS), [46, 75, 139, 160, 270, 299])
         self.assertEqual(BW_TYPES, {160})
         self.assertEqual(BWRY_TYPES, {46, 270})
         self.assertEqual({s: display_size(s) for s in MODELS},
-                         {46: (296, 128), 75: (400, 300), 160: (250, 122), 270: (250, 128), 299: (800, 480)})
+                         {46: (296, 128), 75: (400, 300), 139: (960, 640), 160: (250, 122), 270: (250, 128),
+                          299: (800, 480)})
         with self.assertRaises(ValueError):
             display_size(78)
 
@@ -67,7 +70,8 @@ class Models(unittest.TestCase):
         self.assertIs(MODELS[46].pacing, ACKED)
         for sdk in (75, 160, 270):
             self.assertIs(MODELS[sdk].pacing, STREAM)
-        self.assertIs(MODELS[299].pacing, FENCED)
+        for sdk in (139, 299):
+            self.assertIs(MODELS[sdk].pacing, FENCED)
         self.assertEqual((ACKED.ack_every_block, ACKED.ack_last_block, ACKED.gap, ACKED.done_wait),
                          (True, True, 0.005, 2))
         self.assertEqual((STREAM.ack_every_block, STREAM.ack_last_block, STREAM.gap, STREAM.done_wait),
@@ -88,6 +92,11 @@ class Advert(unittest.TestCase):  # §1
     def test_framed_type(self):
         a = parse_manufacturer_data("x", None, None, bytes([0x2B, 0x1D, 0x01, 0x01, 0x01]))  # 299, flag clear
         self.assertEqual((a.raw_type, a.sdk_type, a.raw_planes, a.streaming), (0x012B, 299, False, False))
+
+    def test_legacy_type(self):  # the 10.2" advertises 8B 21 01 01 00: legacy firmware, flag clear
+        a = parse_manufacturer_data("x", None, None, bytes([0x8B, 0x21, 0x01, 0x01, 0x00]))
+        self.assertEqual((a.raw_type, a.sdk_type, a.raw_planes, a.streaming), (0x008B, 139, False, False))
+        self.assertEqual((a.battery_volts, a.model), (3.3, "10.2in 960x640 BWR"))
 
     def test_low_byte_fallback_and_unknown(self):
         a = parse_manufacturer_data("x", None, None, bytes([0x4B, 30, 0x81, 1, 0x20]))  # 0x204B: & 0xFF = 75
@@ -110,6 +119,14 @@ class TwoPlanes(unittest.TestCase):  # §5.2
         self.assertEqual(bit(p, 400), 0)                 # rows run on without padding: (0, 1) = bit 400
         n = 299 * 400 + 399                               # yellow is drawn red on BWR
         self.assertEqual((bit(p, n), bit(p, 120000 + n)), (0, 1))
+
+    def test_sdk139(self):  # the SDK 75 rules on a 960x640 canvas
+        p = encode(139, canvas(139))
+        self.assertEqual(p, b"\xff" * 76800 + b"\x00" * 76800)
+        p = encode(139, canvas(139, [(0, 0, 1), (959, 0, 2), (0, 1, 3)]))
+        self.assertEqual((bit(p, 0), bit(p, 614400)), (0, 0))       # black
+        self.assertEqual((bit(p, 959), bit(p, 614400 + 959)), (0, 1))  # red: only plane B
+        self.assertEqual((bit(p, 960), bit(p, 614400 + 960)), (0, 1))  # (0, 1) = bit 960; yellow drawn red
 
     def test_sdk299(self):
         p = encode(299, canvas(299))
@@ -153,6 +170,13 @@ class RowPairs(unittest.TestCase):  # §5.4
 
 
 class Framing(unittest.TestCase):  # §5.5
+    def test_sdk139(self):
+        f = frame(bytes(153600), 139)
+        self.assertEqual(len(f), 160804)
+        self.assertEqual(f[:4], struct.pack("<I", 76800))
+        self.assertEqual(f[4 + 67 * 1200:4 + 67 * 1200 + 3], bytes([0x74, 67, 64]))  # plane B
+        self.assertEqual(block_count(len(f), 244), 671)
+
     def test_sdk299(self):
         f = frame(bytes(96000), 299)
         self.assertEqual(len(f), 100504)
@@ -181,7 +205,7 @@ class Images(unittest.TestCase):
         self.assertEqual(nearest_index(*YELLOW), 3)
 
     def test_pack_image_lengths(self):
-        lengths = {46: 9472, 75: 30000, 160: 8250, 270: 8000, 299: 96000}
+        lengths = {46: 9472, 75: 30000, 139: 153600, 160: 8250, 270: 8000, 299: 96000}
         for sdk, n in lengths.items():
             image = Image.new("RGB", display_size(sdk), WHITE)
             self.assertEqual(len(pack_image(sdk, image)), n)
@@ -215,6 +239,26 @@ class Images(unittest.TestCase):
             self.assertEqual(pack_image(sdk, image, Layout.parse(spec)), pack_image(sdk, image), spec)
         bw = pack_image(75, Image.new("RGB", (400, 300), WHITE), Layout.parse("bw"))
         self.assertEqual(bw, b"\xff" * 15000)
+
+    def test_trial_model(self):  # §6: a type that isn't supported yet
+        self.assertNotIn(9999, MODELS)
+        trial = trial_model(9999, 16, 2, "BW", FENCED)
+        image = Image.new("RGB", (16, 2), WHITE)
+        image.putpixel((0, 0), RED)                     # BW: red is drawn black
+        with self.assertRaises(ValueError):
+            pack_image(9999, image, trial=trial)        # no encoding of its own
+        with self.assertRaises(ValueError):
+            pack_image(9999, Image.new("RGB", (15, 2), WHITE), Layout.parse(""), trial)
+        self.assertEqual(pack_image(9999, image, Layout.parse(""), trial),
+                         b"\x7f\xff\xff\xff" + bytes(4))  # plane A bit 1 = white; no red plane bits
+        self.assertEqual(quantize_preview(9999, image, trial).getpixel((0, 0)), BLACK)
+        with self.assertRaises(ValueError):
+            trial_model(9999, 16, 2, "RGB", FENCED)
+        # a trial of a known type packs like the type itself
+        known = trial_model(75, 400, 300, "BWR", STREAM)
+        picture = Image.new("RGB", (400, 300), WHITE)
+        picture.putpixel((3, 7), YELLOW)
+        self.assertEqual(pack_image(75, picture, Layout.parse(""), known), pack_image(75, picture))
 
 
 # --- transfer against a fake tag ----------------------------------------------------------------
@@ -315,6 +359,15 @@ class Transfers(unittest.TestCase):
         self.assertEqual([b[0] for b in tag.blocks], [0, 1, 2, 3, 4])
         self.assertEqual([b[1] for b in tag.blocks], [244, 244, 244, 244, 68])
 
+    def test_unsupported_type_needs_pacing(self):  # §6: only the test tool passes one
+        client = PicksmartClient("FF:FF:00:00:00:00", log=lambda _: None)
+        client.link = FakeTag()
+        with self.assertRaises(TransferError):
+            asyncio.run(client.send_payload(self.payload, sdk_type=9999, sw=0x81, raw_planes=True))
+        self.assertEqual(client.link.commands, [])
+        asyncio.run(client.send_payload(self.payload, sdk_type=9999, sw=0x81, raw_planes=True, pacing=ACKED))
+        self.assertEqual(client.link.commands, [b"\x01", prepare_command(1024), b"\x03"])
+
     def test_pacing_per_type(self):
         acks = {}
         for sdk in MODELS:
@@ -324,7 +377,8 @@ class Transfers(unittest.TestCase):
         self.assertEqual(acks[46], [True] * 5)                     # every block acknowledged
         for sdk in (75, 160, 270):
             self.assertEqual(acks[sdk], [False] * 5)
-        self.assertEqual(acks[299], [False] * 4 + [True])          # only the last block, a fence
+        for sdk in (139, 299):
+            self.assertEqual(acks[sdk], [False] * 4 + [True])      # only the last block, a fence
 
     def test_first_request_not_zero(self):
         tag = FakeTag(first_index=3)
@@ -418,6 +472,14 @@ class Transfers(unittest.TestCase):
         tag = FakeTag(on_block=lambda t, i, last: i == 1 and t.say(5, 8) or (not last and t.request(i + 1)))
         with self.assertRaisesRegex(TransferError, "05 08 after block"):
             run(tag, self.payload, streaming=False)
+
+    def test_legacy_sdk139(self):  # as on the 10.2" (2026-12-18): framed, 671 requests, fenced last block
+        tag = FakeTag(on_block=lambda t, i, last: not last and t.request(i + 1))
+        run(tag, frame(bytes(153600), 139), 139, streaming=False)
+        self.assertEqual(tag.commands[1], prepare_command(160804))
+        self.assertEqual([b[0] for b in tag.blocks], list(range(671)))
+        self.assertEqual([b[2] for b in tag.blocks], [False] * 670 + [True])
+        self.assertEqual(tag.blocks[-1][1], 4 + 160804 - 670 * 240)
 
 
 if __name__ == "__main__":

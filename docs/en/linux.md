@@ -19,6 +19,7 @@ You don't have to install anything on the tags.
   | 2.9" | black, white, red, yellow |
   | 4.2" | black, white, red |
   | 7.5" | black, white, red |
+  | 10.2" | black, white, red |
 
 - An account on [zivyobraz.eu](https://zivyobraz.eu/) (a paid service, see its price list)
 
@@ -154,7 +155,7 @@ Now the gateway will run in the background and start whenever the computer start
 8. Under **Zdroj obsahu** (content source), choose what the tag should show, and save.
 9. Back on the gateway page, click **Refresh now** on the tag's card.
 
-✅ **Done:** your content appears on the tag within a minute or two. From now on it updates by itself.
+✅ **Done:** your content appears on the tag within a minute or two (the 10.2" can take five). From now on it updates by itself.
 
 ![Tag showing your content](../img/tag-done.jpg)
 

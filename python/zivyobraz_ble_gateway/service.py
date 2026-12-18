@@ -39,7 +39,7 @@ log = logging.getLogger("zivyobraz_ble_gateway")
 ERROR_RETRY_SECONDS = 300      # server unreachable / bad answer: ask again in 5 min
 RETRY_SECONDS = 60             # failed BLE transfer: 1, 2, 4, ... min, at most MAX_RETRY_SECONDS
 MAX_RETRY_SECONDS = 1800
-TRANSFER_TIMEOUT = 240         # a 7.5" QuickLZ tag takes ~45 s; connect retries add up to ~2 min
+TRANSFER_TIMEOUT = 600         # §4.5; the 10.2" (legacy, 671 blocks) took 66-202 s
 SEEN_FORGET_SECONDS = 600      # "in range" list: drop tags not heard for 10 min
 SAVE_EVERY_SECONDS = 60        # advertisement updates are written at most this often
 

@@ -45,10 +45,15 @@ Options:
   `inv` (invert plane A), `2bpp` (the §5.3 two bits per pixel, 4 px/byte), `pairs` (the §5.4 row-pair
   interleave), and `pad` (start every row on a whole byte). `r90,2bpp` is the SDK 46/270 encoding,
   `tb,inv` that of SDK 299. `test` prints the layout name on the panel, so you can tell the variants apart.
+* `--size WxH` (with `--layout`) tries a type that isn't supported yet: the canvas to draw. `--colours BW|BWR|BWRY`
+  (default BWR) and `--pacing acked|stream|fenced` (§4.3, default fenced) go with it. Framing (§5.5) still
+  follows the tag's raw flag. Example:
+  `picksmart_tool.py test <address> --size 960x640 --layout "" --pattern ruler`.
 
-Only the panel types in PROTOCOL.md §2 are sent to; `scan` shows any other type as `unknown type N`.
+Only the panel types in PROTOCOL.md §2 are sent to, unless you give `--size`; `scan` shows any other type as
+`unknown type N`.
 Colours: every pixel becomes the nearest of white, black, red and yellow, then what the panel can show
-(yellow → red on BWR, red/yellow → black on BW). A transfer takes 2–45 s depending on panel size. The
+(yellow → red on BWR, red/yellow → black on BW). A transfer takes 2–45 s depending on panel size, and up to ~3.5 min on the 10.2". The
 tag redraws its screen after `05 08: tag has the image, refreshing` (with `-v`; some tags never send it,
 the transfer then still counts as done).
 
