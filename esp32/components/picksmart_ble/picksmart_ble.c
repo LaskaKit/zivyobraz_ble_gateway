@@ -403,6 +403,7 @@ typedef struct {
     size_t length;
     uint8_t *requests; /* per block, how often the tag asked for it */
     uint32_t blocks_sent;
+    char why[40]; /* why the last write failed, for the error message */
 } session_t;
 
 static bool find_tag(session_t *s, ble_addr_t *addr)
@@ -593,19 +594,43 @@ static int discover(session_t *s)
     return fail(&s->j, "no Picksmart service (FEF0/FDF0/FCF0/FBF0) on this device");
 }
 
-/* A write with response, `timeout_ms`. 0 ok, 1 timed out, -1 failed. */
+/* A write with response, T_WRITE in all. 0 ok, 1 timed out, -1 failed (reason in s->why).
+ * Queuing it is retried while NimBLE is out of buffers: in a stream, the unacked blocks before
+ * it can hold all of them (seen on the 7.5", whose last block is acked, 2026-12-18). */
 static int write_acked(session_t *s, uint16_t handle, const uint8_t *data, size_t len)
 {
-    uint32_t seq = next_seq();
-    if (ble_gattc_write_flat(s->conn, handle, data, (uint16_t)len, write_cb, (void *)(uintptr_t)seq) != 0) {
-        return -1;
+    int64_t until = now_ms() + T_WRITE;
+    uint32_t seq;
+    for (;;) {
+        seq = next_seq();
+        int rc = ble_gattc_write_flat(s->conn, handle, data, (uint16_t)len, write_cb, (void *)(uintptr_t)seq);
+        if (rc == 0) {
+            break;
+        }
+        if (rc != BLE_HS_ENOMEM && rc != BLE_HS_EBUSY) {
+            snprintf(s->why, sizeof(s->why), "NimBLE refused it, rc %d", rc);
+            return -1;
+        }
+        if (now_ms() >= until) {
+            return 1;
+        }
+        vTaskDelay(pdMS_TO_TICKS(2));
     }
     op_event_t ev;
-    wait_t w = wait_op(seq, T_WRITE, &ev);
-    if (w == W_TIMEOUT) {
-        return connected() ? 1 : -1;
+    int64_t left = until - now_ms();
+    wait_t w = wait_op(seq, left > 0 ? (int)left : 0, &ev);
+    if (w == W_TIMEOUT && connected()) {
+        return 1;
     }
-    return w == W_OK && ev.status == 0 ? 0 : -1;
+    if (w != W_OK || ev.kind == OP_DISCONNECTED) {
+        snprintf(s->why, sizeof(s->why), "link lost");
+        return -1;
+    }
+    if (ev.status != 0) {
+        snprintf(s->why, sizeof(s->why), "write status %d", ev.status);
+        return -1;
+    }
+    return 0;
 }
 
 /* A write without response; retried while NimBLE is out of buffers. 0 ok, 1 timed out, -1 failed. */
@@ -618,6 +643,11 @@ static int write_unacked(session_t *s, uint16_t handle, const uint8_t *data, siz
             return 0;
         }
         if (rc != BLE_HS_ENOMEM && rc != BLE_HS_EBUSY) {
+            if (rc == BLE_HS_ENOTCONN) {
+                snprintf(s->why, sizeof(s->why), "link lost");
+            } else {
+                snprintf(s->why, sizeof(s->why), "NimBLE refused it, rc %d", rc);
+            }
             return -1;
         }
         if (now_ms() >= until) {
@@ -639,7 +669,8 @@ static int command(session_t *s, const uint8_t *data, size_t len)
     int rc = s->ctrl_props & BLE_GATT_CHR_PROP_WRITE ? write_acked(s, s->ctrl, data, len)
                                                      : write_unacked(s, s->ctrl, data, len);
     if (rc != 0) {
-        return fail(&s->j, rc > 0 ? "write of command %02x timed out" : "write of command %02x failed", data[0]);
+        return rc > 0 ? fail(&s->j, "write of command %02x timed out", data[0])
+                      : fail(&s->j, "write of command %02x failed (%s)", data[0], s->why);
     }
     return 0;
 }
@@ -721,7 +752,7 @@ static int send_block(session_t *s, uint32_t index)
     bool ack = pacing->ack_every_block || (last && pacing->ack_last_block);
     int rc = ack ? write_acked(s, s->data, buf, BLOCK_HEADER + n) : write_unacked(s, s->data, buf, BLOCK_HEADER + n);
     if (rc < 0) {
-        return fail(&s->j, "write of block %u failed", (unsigned)index);
+        return fail(&s->j, "write of block %u failed (%s)", (unsigned)index, s->why);
     }
     if (rc > 0) {
         if (!last) {

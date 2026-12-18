@@ -60,6 +60,14 @@ static TaskHandle_t s_task;
 static gw_settings_t s_settings;
 static uint32_t s_preview_counter;
 
+static uint32_t next_preview_version(void)
+{
+    if (++s_preview_counter == 0) { /* 0 = no preview */
+        ++s_preview_counter;
+    }
+    return s_preview_counter;
+}
+
 static char s_log[GW_LOG_LINES][GW_LOG_LEN];
 static int s_log_head, s_log_count;
 
@@ -281,7 +289,7 @@ static void preview_check(gw_tag_t *t)
     struct stat st;
     gw_preview_path(t->mac, path, sizeof(path));
     if (stat(path, &st) == 0) {
-        t->preview_version = ++s_preview_counter;
+        t->preview_version = next_preview_version();
     }
 }
 
@@ -788,7 +796,7 @@ static void poll_tag(const char *mac)
         gw_preview_path(mac, path, sizeof(path));
         remove_previews(mac);
         if (rename(p.tmp, path) == 0) {
-            tag->preview_version = ++s_preview_counter;
+            tag->preview_version = next_preview_version();
         }
     }
     const char *reason = p.changed ? "ok, new image" : "ok, forced";
@@ -862,6 +870,9 @@ void gw_init(void)
     s_lock = xSemaphoreCreateMutex();
     s_log_lock = xSemaphoreCreateMutex();
     mkdir(PREVIEW_DIR, 0755);
+    /* The page caches a preview for a year by its URL (`?v=<preview_version>`). A counter starting
+     * at 0 on every boot gave a new picture the URL of an old one after a restart (2026-12-18). */
+    s_preview_counter = esp_random();
     load_settings();
     load();
     gw_log("%d tag(s) in " TAGS_FILE, s_ntags);
