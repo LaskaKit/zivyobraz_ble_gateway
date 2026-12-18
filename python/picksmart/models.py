@@ -51,11 +51,11 @@ class Model:
 MODELS: dict[int, Model] = {
     m.sdk: m
     for m in (
-        Model(46, 296, 128, "BWRY", ROTATED_2BPP, ACKED, "2.13in 296x128 BWRY"),
+        Model(46, 296, 128, "BWRY", ROTATED_2BPP, ACKED, "2.9in 296x128 BWRY"),
         Model(75, 400, 300, "BWR", PLANES, STREAM, "4.2in 400x300 BWR"),
         Model(139, 960, 640, "BWR", PLANES, FENCED, "10.2in 960x640 BWR"),  # legacy firmware (§4.4)
         Model(160, 250, 122, "BW", ROW_PAIRS, STREAM, "2.13in TFT 250x122 BW"),
-        Model(270, 250, 128, "BWRY", ROTATED_2BPP, STREAM, "2.9in 250x122 BWRY"),
+        Model(270, 250, 128, "BWRY", ROTATED_2BPP, STREAM, "2.13in 250x122 BWRY"),
         Model(299, 800, 480, "BWR", PLANES_FLIPPED, FENCED, "7.5in 800x480 BWR"),
     )
 }

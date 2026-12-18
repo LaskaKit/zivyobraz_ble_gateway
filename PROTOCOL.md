@@ -56,16 +56,16 @@ Manufacturer-specific data, company id **`0x5053`**, at least 5 bytes:
 ## 2. Supported panels
 
 Every tag seen here advertises `hw = 0x01` and `sw = 0x81` (streaming), except SDK 139: `sw = 0x01`, legacy
-firmware (§4.4). The inch sizes are our own labels for the physical tags (they differ from the usual panel
-naming, on purpose).
+firmware (§4.4). The inch sizes are those of the physical tags (SDK 46 and 270 had them swapped until
+2026-12-18).
 
 | SDK | label | colours | canvas (w×h) | raw flag | encoding (§5) | payload bytes | tags here | verified |
 |---|---|---|---|---|---|---|---|---|
-| 46  | 2.13" | BWRY | 296×128 | set   | 2 bpp, rotated     | 9 472  | `…92:85:05:77`, `…92:85:05:74` | picture correct, ~18 s |
+| 46  | 2.9"  | BWRY | 296×128 | set   | 2 bpp, rotated     | 9 472  | `…92:85:05:77`, `…92:85:05:74` | picture correct, ~18 s |
 | 75  | 4.2"  | BWR  | 400×300 | set   | two planes         | 30 000 | `…92:81:34:40`, `…92:81:34:41` | picture correct, ~5 s |
 | 139 | 10.2" | BWR  | 960×640 | **clear** | two planes (as 75); framed | 153 600 (160 804 framed) | `…92:85:30:25` | picture and orientation correct (ruler, 2026-12-18), 671 blocks, 66–202 s; legacy firmware |
 | 160 | 2.13" TFT | BW | 250×122 | set   | row pairs          | 8 250  | `…92:82:98:22` | picture correct; connect often needs 2–3 tries |
-| 270 | 2.9"  | BWRY | 250×128 | set   | 2 bpp, rotated     | 8 000  | `…92:80:96:05`, `…92:80:93:93` | picture and orientation correct (ruler, `…96:05`, 2026-11-27), ~2 s |
+| 270 | 2.13" | BWRY | 250×128 | set   | 2 bpp, rotated     | 8 000  | `…92:80:96:05`, `…92:80:93:93` | picture and orientation correct (ruler, `…96:05`, 2026-11-27), ~2 s |
 | 299 | 7.5"  | BWR  | 800×480 | **clear** | two planes, flipped, inverted first plane; framed | 96 000 (100 504 framed) | `…92:83:09:53` | picture correct, 419 blocks, ~18 s |
 
 2026-11-20: the clean-room rewrite of both gateways (from this document) was run on the hardware with

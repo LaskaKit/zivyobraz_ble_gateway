@@ -41,7 +41,7 @@ class ZivyObraz(unittest.TestCase):
         self.assertEqual(zivyobraz.decode_z(b"Z2\x7f", 2, 1), bytes([1, 1]))
 
     def test_decode_image_colours(self):
-        w, h = zivyobraz.display_size(46)  # 2.13" BWRY
+        w, h = zivyobraz.display_size(46)  # 2.9" BWRY
         pixels = bytes([0] * (w * h // 4) + [1] * (w * h // 4) + [2] * (w * h // 4) + [3] * (w * h // 4))
         image = zivyobraz.decode_image(z2(pixels), 46)
         self.assertEqual(image.size, (w, h))

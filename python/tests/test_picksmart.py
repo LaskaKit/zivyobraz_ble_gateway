@@ -87,7 +87,7 @@ class Advert(unittest.TestCase):  # §1
                          ("FF:FF:92:85:05:77", 0x402E, 46, 30, 0x81, 1))
         self.assertEqual(a.battery_volts, 3.0)
         self.assertTrue(a.raw_planes and a.streaming)
-        self.assertEqual(a.model, "2.13in 296x128 BWRY")
+        self.assertEqual(a.model, "2.9in 296x128 BWRY")
 
     def test_framed_type(self):
         a = parse_manufacturer_data("x", None, None, bytes([0x2B, 0x1D, 0x01, 0x01, 0x01]))  # 299, flag clear

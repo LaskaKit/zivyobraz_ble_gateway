@@ -30,8 +30,8 @@ The panel then refreshes on its own. Details and the measurements behind each va
 
 | display (SDK type) | data | pause after each block | sending |
 |---|---|---|---|
-| 2.13" BWRY (46) | 9.5 kB, 40 blocks | 5 ms, and every block waits for the tag's write confirmation | ~18 s |
-| 2.9" BWRY (270) | 8 kB, 34 blocks | 5 ms | ~0.8 s |
+| 2.9" BWRY (46) | 9.5 kB, 40 blocks | 5 ms, and every block waits for the tag's write confirmation | ~18 s |
+| 2.13" BWRY (270) | 8 kB, 34 blocks | 5 ms | ~0.8 s |
 | 2.13" TFT (160) | 8 kB, 35 blocks | 5 ms | ~0.8 s |
 | 4.2" BWR (75) | 30 kB, 125 blocks | 5 ms | ~1.8 s |
 | 7.5" BWR (299) | 100 kB, 419 blocks | 20 ms, and the last block waits for confirmation | ~18 s |

@@ -65,10 +65,9 @@ and `../zivyobraz-fw` (the request format, `src/http_client.cpp`; colour indices
 - Verified 2026-11-20: Add of `…34:40` (4.2" BWR) → server Z2 5.5 kB → on the tag in 17 s.
 - Ideas not done: portrait orientation per tag, per-tag interval override, auth on the page.
 
-**Inch labels** in `models.py` are ours, not the SDK's. At the user's request (2026-11-20) SDK 46 (296x128)
-and the TFT (160) are labelled 2.13" and SDK 270 2.9", matching their physical tags (the TFT was 2.9" until the
-user corrected it, 2026-12-08). Display text only;
-don't "fix" it back to the usual panel naming.
+**Inch labels** in `models.py` (display text only) are the physical tags' sizes, as the user checked them:
+SDK 46 (296x128) is 2.9" BWRY, SDK 270 (250x122) 2.13" BWRY, SDK 160 the 2.13" TFT. (History: 46/270 were the
+other way round from 2026-11-20 until the user caught it, 2026-12-18; the TFT was 2.9" until 2026-12-08.)
 
 ## Scope and provenance (2026-11-20, user's decision)
 - **Strictly a Živý obraz gateway for Picksmart `NEMR…` tags.** Only the panel types in PROTOCOL.md §2
