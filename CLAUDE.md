@@ -76,6 +76,10 @@ other way round from 2026-11-20 until the user caught it, 2026-12-18; the TFT wa
   (2026-11-27: the vendor PDF "Bluetooth Tag Protocol V1.5" turned out to be the **Picksmart** protocol,
   not the hoootag one; the hoootag XL 4.2" `EPD-44DBF065` has only a `FFE0`/`FFE1`/`FFE2` service.
   Using that vendor spec is fine under the clean-room rule; PROTOCOL.md marks its facts "vendor:".)
+  (2026-12-18, the user's one-off exception: we compared the 7.5" flow with eigger/hass-gicisky to chase the
+  noisy `…09:53`. No code was taken; the one fact we tried, its older framing for 7.5" firmware `0x8101`
+  (`75` chunks of 60 bytes, total-length header, prepare flag `00`), didn't help and isn't in PROTOCOL.md.
+  The rule still holds otherwise.)
 - **Clean-room rule:** the Picksmart code (Python and C) was rewritten from `PROTOCOL.md` alone (2026-11-20);
   spec gaps are marked `SPEC-GAP` in the code. Don't read, clone
   or fetch other Picksmart/Gicisky implementations (dratek-eink-homeassistant, hass-gicisky, gicisky,
@@ -89,7 +93,8 @@ The user reports what they see; record it in PROTOCOL.md §2/§5 first, then add
 (and an encoding to `encode.py` plus the C `picksmart_image.c` if none fits), and extend the host vectors.
 SDK 160 (2.13" TFT) was worked out this way: `r270,lr,pairs` (= a transpose) on a 250x122 canvas padded to 132 rows.
 SDK 139 (10.2" BWR, `…30:25`, 2026-12-18) too: `--size 960x640 --layout ""` (the SDK 75 planes), framed. It is the
-only **legacy-firmware** tag (`sw 0x01`, §4.4: one block per request, 66–202 s) and is hard to connect to (§4.4).
+only **legacy-firmware** tag (`sw 0x01`, §4.4: one block per request, 66–202 s from the PC, ~80 s from the ESP32).
+The 7.5" `…92:83:09:53` is **faulty** since 2026-12-18 (noise after complete transfers, §2); test on `…99:80:80:28`.
 
 ## Running
 - `python/.venv/bin/python …` (Python 3.15 venv, rebuilt 2026-12-16 after the OS dropped 3.14, transfers OK on it 2026-12-18; bleak 3.1; Pillow; CI runs 3.12, so stay compatible). Install with `pip install -r requirements.txt`.

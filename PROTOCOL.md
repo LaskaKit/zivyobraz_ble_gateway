@@ -22,7 +22,7 @@ and every encoding in §5 is ours, measured on our tags. It does not cover the h
 ## 1. Hardware and identification
 
 Picksmart labels (also sold as Gicisky, and by DRATEK). Telink TLSR825x SoC, usually a CR2450 cell (the 10.2"
-runs on three pairs of coin cells, §2).
+runs on three pairs of coin cells, §2; the 7.5" `…09:53` has a 3.7 V Li-Po).
 
 * BLE name `NEMR` followed by 8 hex digits (the last 4 address bytes). GAP device name `PICKSMART`.
 * The Telink OTA service `00010203-0405-0607-0809-0a0b0c0d1912` is also exposed. **We never use it.**
@@ -66,7 +66,7 @@ firmware (§4.4). The inch sizes are those of the physical tags (SDK 46 and 270 
 | 139 | 10.2" | BWR  | 960×640 | **clear** | two planes (as 75); framed | 153 600 (160 804 framed) | `…92:85:30:25` | picture and orientation correct (ruler, 2026-12-18), 671 blocks, 66–202 s; legacy firmware |
 | 160 | 2.13" TFT | BW | 250×122 | set   | row pairs          | 8 250  | `…92:82:98:22` | picture correct; connect often needs 2–3 tries |
 | 270 | 2.13" | BWRY | 250×128 | set   | 2 bpp, rotated     | 8 000  | `…92:80:96:05`, `…92:80:93:93` | picture and orientation correct (ruler, `…96:05`, 2026-11-27), ~2 s |
-| 299 | 7.5"  | BWR  | 800×480 | **clear** | two planes, flipped, inverted first plane; framed | 96 000 (100 504 framed) | `…92:83:09:53` | picture correct, 419 blocks, ~18 s |
+| 299 | 7.5"  | BWR  | 800×480 | **clear** | two planes, flipped, inverted first plane; framed | 96 000 (100 504 framed) | `…99:80:80:28`; `…92:83:09:53` (faulty, below) | picture correct, 419 blocks, ~18 s; from the ESP32 (0.4.0) on `…80:28`, 21 s (2026-12-18) |
 
 2026-11-20: the clean-room rewrite of both gateways (from this document) was run on the hardware with
 `…92:81:34:41` (SDK 75, transfer OK twice, `05 08` received). The other tags were out of range that day, so
@@ -77,6 +77,14 @@ The SDK 299 layout (`tb,inv`) came out upside down on a black background. Plain 
 SDK 75 rules) were right. On the ruler, 950 sits two ticks from the right edge and 600 three ticks from the
 bottom, so 960×640 is the whole panel. The bezel covers the outermost pixel or so; the 1 px border isn't visible.
 It runs on three pairs of CR coin cells (2026-12-18) and reports 3.3 V.
+
+**A confirmed transfer doesn't prove a picture** (2026-12-18). The 7.5" `…92:83:09:53`, correct in November,
+now shows only random noise after every transfer: with gaps of 20 and 50 ms, with every block acknowledged,
+in the older framing below, from BlueZ and from the ESP32, on battery (Li-Po, 2.9–3.1 V) and on USB power,
+and after a power cycle. Every one of those transfers was complete and answered `05 08`. It also took blocks
+much more slowly than in November (~99 ms per block streamed, ~630 ms acknowledged, against ~41 ms).
+Another 7.5" (`…99:80:80:28`) showed the same data correctly, so `…09:53` is taken as a hardware fault.
+Nothing in the protocol tells such a tag apart; only the slow pace hints at it.
 
 The "colours" column also gives the Živý obraz `colorType` the gateway reports: BW → `BW`, BWR → `3C`,
 BWRY → `4C`.
@@ -125,6 +133,11 @@ All integers little-endian. `→` = gateway to tag, `←` = notification from ta
 * The block-size request may go unanswered. Ask again once before giving up.
 * Ignore notifications that don't match what you're waiting for (log them at debug level).
 * Seen 2026-11-20 on SDK 75 (`…34:41`): the prepare answer is 3 bytes, `02 00 75`. Only the second byte matters.
+  (The third byte is the second byte of the length: `75` for 30 000 = `0x7530`, `88` for 100 504 on SDK 299,
+  2026-12-18. SDK 139 answers `02 00`.)
+* With `00` instead of `01` after the length, the SDK 299 streaming tag (`…09:53`, 2026-12-18) answered
+  every block with `05 00 <next index>`, i.e. it asked for each block like legacy firmware (§4.4). A
+  streaming sender takes those for resend requests and sends blocks twice. We always send `01`.
 * Vendor: the prepare example is only 5 bytes (`02 60 09 00 00`). Our tags need the 8 bytes above.
 * Vendor: the data part of a block is at most 240 bytes. That is `block_size − 4` at the usual 244.
 * Vendor: `→ 04` cancels, answered by `04 <status>` (00 = OK). Tried 2026-11-27 on SDK 75 (`…34:41`)
@@ -157,6 +170,9 @@ block back to back without waiting for notifications. The tags differ in how fas
   response. On the last block of any stream, a **timeout waiting for the write response is not an error**:
   the controller often starts refreshing instead of answering. Go on and wait for `05 08`. Don't resend it.
 * A block is never sent twice unless the tag asks for it (§4.2). Resending framed data corrupts the image.
+* Queuing the acknowledged last block can fail while the unacknowledged blocks before it still hold the
+  Bluetooth stack's buffers (NimBLE on the ESP32: 12 of them). Retry queuing it, as for the other blocks,
+  within the write timeout. Until 2026-12-18 the ESP32 gave up there ("write of block 418 failed" on SDK 299).
 * Measured 2026-11-20 (rewritten Python gateway, BlueZ, SDK 75 `…34:41`): with the 40 ms gap after each
   unacknowledged write, the 125 blocks took 5.1 s (~41 ms per block); `05 08` came 5.9 s after the last block.
 * **Gap sweep 2026-11-27** (Python gateway, BlueZ, ruler pattern, one connection per gap). Every gap down
@@ -179,8 +195,8 @@ block back to back without waiting for notifications. The tags differ in how fas
 
 ### 4.4 Legacy firmware (`sw & 0x80` clear)
 
-Seen on SDK 139 (`sw = 0x01`). Verified 2026-12-18 with the Python gateway on BlueZ; the ESP32 code follows
-the same steps but hasn't run on a legacy tag yet. The tag asks for every block itself: `← 05 00 <index>`
+Seen on SDK 139 (`sw = 0x01`). Verified 2026-12-18 with both gateways: Python on BlueZ (66–202 s) and the
+ESP32 0.4.0 (74–82 s per transfer, three times). The tag asks for every block itself: `← 05 00 <index>`
 with index 0, 1, 2, … Send exactly that block, then wait (12 s) for the next request. This is the flow the
 vendor document draws (its example tag advertises `sw = 0x01`). The document doesn't mention streaming at all.
 
